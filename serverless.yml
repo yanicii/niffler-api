@@ -1,0 +1,41 @@
+service: niffler-swarm
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs16.x
+  region: eu-central-1
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource: '*'
+
+package:
+  individually: true
+  exclude:
+    - node_modules/puppeteer/.local-chromium/**
+  
+functions:
+  niffler-king:
+    handler: src/niffler-king/lambda.handler
+    timeout: 10
+    package:
+      individually: true
+      exclude:
+        - "./**"
+      include:
+        - ./src/niffler-king/**
+  niffler-pawn:
+    handler: src/niffler-pawn/lambda.handler
+    memorySize: 2048
+    timeout: 60
+    package:
+      individually: true
+      exclude:
+        - "./**"
+      include:
+        - ./src/niffler-pawn/**

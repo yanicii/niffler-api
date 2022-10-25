@@ -1,0 +1,22 @@
+{
+  "name": "niffler-king",
+  "version": "0.1.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/german-reindeer/niffler-swarm.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/german-reindeer/niffler-swarm/issues"
+  },
+  "homepage": "https://github.com/german-reindeer/niffler-swarm#readme",
+  "dependencies": {
+    "aws-sdk": "^2.1237.0"
+  }
+}
