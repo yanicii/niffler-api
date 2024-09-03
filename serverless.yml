@@ -3,7 +3,7 @@ frameworkVersion: '3'
 
 provider:
   name: aws
-  runtime: nodejs16.x
+  runtime: nodejs14.x
   region: eu-central-1
   iam:
     role:
@@ -13,11 +13,6 @@ provider:
             - ses:SendEmail
             - ses:SendRawEmail
           Resource: '*'
-
-package:
-  individually: true
-  exclude:
-    - node_modules/puppeteer/.local-chromium/**
   
 functions:
   niffler-king:
@@ -35,7 +30,9 @@ functions:
     timeout: 60
     package:
       individually: true
-      exclude:
-        - "./**"
-      include:
+      patterns:
+        - '!./**'
         - ./src/niffler-pawn/**
+        - '!./src/niffler-pawn/node_modules/chrome-aws-lambda/**'
+    layers:
+      - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:22
