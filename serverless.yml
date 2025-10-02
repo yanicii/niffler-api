@@ -15,7 +15,7 @@ provider:
           Resource: '*'
   apiGateway:
     apiKeys:
-      - ${env:NIFFLER_API_KEY}
+      - NIFFLER_API_KEY
 
 functions:
 #  niffler-pawn:
