@@ -1,5 +1,5 @@
 service: niffler-swarm
-frameworkVersion: '4'
+frameworkVersion: '3'
 
 provider:
   name: aws

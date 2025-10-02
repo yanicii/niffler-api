@@ -4,14 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "deploy:dev": "sls deploy --stage dev",
+    "deploy:prod": "sls deploy --stage prod"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "serverless": "^4.19.1",
-    "serverless-offline": "^14.4.0"
+    "serverless": "^3.38.0",
+    "serverless-offline": "^13.3.3"
   }
 }
