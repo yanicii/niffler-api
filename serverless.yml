@@ -3,7 +3,7 @@ frameworkVersion: '3'
 
 provider:
   name: aws
-  runtime: nodejs14.x
+  runtime: nodejs20.x
   region: eu-central-1
   iam:
     role:
@@ -33,7 +33,7 @@ functions:
   niffler-api:
     handler: src/niffler-api/lambda.handler
     memorySize: 2048
-    timeout: 60
+    timeout: 20
     package:
       individually: true
       patterns:
