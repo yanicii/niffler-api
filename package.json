@@ -12,7 +12,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "serverless": "^3.38.0",
+    "serverless": "^4.19.1",
     "serverless-offline": "^13.3.3"
   }
 }
