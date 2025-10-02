@@ -1,0 +1,19 @@
+{
+    "url": "https://www.thor.de/privat/list",
+    "scrapeItems": [
+        {
+            "selector": ".row.listobj",
+            "scrapeType": "list",
+            "name": "apartments",
+            "listItems": [
+                {
+                    "selector": "a",
+                    "scrapeType": "attribute",
+                    "attribute": "href",
+                    "name": "link"
+                }
+            ]
+        }
+    ]
+}
+

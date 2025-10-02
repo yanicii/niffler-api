@@ -1,5 +1,5 @@
 service: niffler-swarm
-frameworkVersion: '3'
+frameworkVersion: '4'
 
 provider:
   name: aws
@@ -13,26 +13,51 @@ provider:
             - ses:SendEmail
             - ses:SendRawEmail
           Resource: '*'
-  
+  apiGateway:
+    apiKeys:
+      - ${env:NIFFLER_API_KEY}
+
 functions:
-  niffler-king:
-    handler: src/niffler-king/lambda.handler
-    timeout: 10
-    package:
-      individually: true
-      exclude:
-        - "./**"
-      include:
-        - ./src/niffler-king/**
-  niffler-pawn:
-    handler: src/niffler-pawn/lambda.handler
+#  niffler-pawn:
+#    handler: src/niffler-pawn/lambda.handler
+#    memorySize: 2048
+#    timeout: 60
+#    package:
+#      individually: true
+#      patterns:
+#        - '!./**'
+#        - ./src/niffler-pawn/**
+#        - '!./src/niffler-pawn/node_modules/chrome-aws-lambda/**'
+#    layers:
+#      - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:22
+  niffler-api:
+    handler: src/niffler-api/lambda.handler
     memorySize: 2048
     timeout: 60
     package:
       individually: true
       patterns:
         - '!./**'
-        - ./src/niffler-pawn/**
-        - '!./src/niffler-pawn/node_modules/chrome-aws-lambda/**'
+        - ./src/niffler-api/**
+        - '!./src/niffler-api/node_modules/chrome-aws-lambda/**'
     layers:
       - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:22
+    events:
+      - http:
+          path: scrape
+          method: post
+          private: true
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Content-Type
+              - X-Api-Key
+              - Authorization
+            allowCredentials: false
+            methods:
+              - OPTIONS
+              - POST
+
+plugins:
+  - serverless-offline
