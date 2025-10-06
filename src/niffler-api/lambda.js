@@ -1,7 +1,7 @@
 'use strict';
 
 const { createLambdaPuppeteer, createLocalPuppeteer } = require('./util/browser');
-const OFFLINE = process.env.OFFLINE === 'true';
+const OFFLINE = process.env.IS_OFFLINE === 'true';
 
 function parseBody(event) {
   try {

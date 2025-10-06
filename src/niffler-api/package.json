@@ -8,9 +8,6 @@
   },
   "dependencies": {
     "aws-sdk": "^2.1237.0",
-    "puppeteer": "^19.0.0"
-  },
-  "devDependencies": {
-    "chrome-aws-lambda": "^10.1.0"
+    "puppeteer-core": "^19.11.1"
   }
 }

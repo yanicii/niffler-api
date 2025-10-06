@@ -1,5 +1,5 @@
 'use strict';
-const chromium = require('@sparticuz/chromium');
+const chromium = process.env.IS_OFFLINE !== 'true' ? require('@sparticuz/chromium') : null;
 const puppeteer = require('puppeteer');
 
 async function createLambdaPuppeteer() {
