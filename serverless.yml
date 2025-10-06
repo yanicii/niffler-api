@@ -41,7 +41,7 @@ functions:
         - ./src/niffler-api/**
         - '!./src/niffler-api/node_modules/chrome-aws-lambda/**'
     layers:
-      - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:22
+      - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:50
     events:
       - http:
           path: scrape
