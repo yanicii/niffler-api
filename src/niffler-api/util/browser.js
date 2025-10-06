@@ -3,7 +3,7 @@ const chromeLambda = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer');
 
 async function createLambdaPuppeteer() {
-  return chromeLambda.puppeteer.launch({
+  return puppeteer.launch({
     args: chromeLambda.args,
     executablePath: await chromeLambda.executablePath,
     headless: 'new',
