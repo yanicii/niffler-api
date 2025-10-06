@@ -1,5 +1,5 @@
 'use strict';
-const chromeLambda = require('chrome-aws-lambda');
+const chromeLambda = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer');
 
 async function createLambdaPuppeteer() {
