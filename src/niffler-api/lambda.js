@@ -1,6 +1,7 @@
 'use strict';
 
-const { createLambdaPuppeteer } = require('./util/browser');
+const { createLambdaPuppeteer, createLocalPuppeteer } = require('./util/browser');
+const OFFLINE = process.env.OFFLINE === 'true';
 
 function parseBody(event) {
   try {
@@ -94,7 +95,7 @@ module.exports.handler = async (event) => {
 
   let browser;
   try {
-    browser = await createLambdaPuppeteer();
+    browser = await (OFFLINE ? createLocalPuppeteer() : createLambdaPuppeteer());
     const page = await browser.newPage();
     await page.goto(url, { waitUntil: 'networkidle0' });
 

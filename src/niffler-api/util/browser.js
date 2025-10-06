@@ -1,12 +1,12 @@
 'use strict';
-const chromeLambda = require('@sparticuz/chromium');
+const chromium = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer');
 
 async function createLambdaPuppeteer() {
   return puppeteer.launch({
-    args: chromeLambda.args,
-    executablePath: await chromeLambda.executablePath,
-    headless: 'new',
+    args: chromium.args,
+    executablePath: await chromium.executablePath(),
+    headless: chromium.headless,
   });
 }
 
