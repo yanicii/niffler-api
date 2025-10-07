@@ -26,16 +26,15 @@ async function scrapeList(context, listDef) {
   const results = [];
   const elements = await context.$$(listDef.selector);
   for (const el of elements) {
-    const nestedItems = await scrapeItemsFromContext(el, listDef.listItems);
-    for (const ni of nestedItems) {
-      results.push(ni);
-    }
+    const nestedItem = await scrapeItemsFromContext(el, listDef.listItems);
+    results.push(nestedItem);
   }
+  
   return results;
 }
 
 async function scrapeItemsFromContext(context, itemsDef) {
-  const out = [];
+  const outItem = {}
   for (const item of itemsDef) {
     const { selector, scrapeType, name } = item;
     if (!selector || !scrapeType || !name) continue;
@@ -43,31 +42,31 @@ async function scrapeItemsFromContext(context, itemsDef) {
     try {
       if (scrapeType === 'list') {
         const value = await scrapeList(context, item);
-        out.push({ name, value });
+        outItem[name] = value;
         continue;
       }
 
       const el = await context.$(selector);
       if (!el) {
-        out.push({ name, value: '' });
+        outItem[name] = '';
         continue;
       }
 
       if (scrapeType === 'text') {
         const value = await scrapeText(el);
-        out.push({ name, value });
+        outItem[name] = value;
       } else if (scrapeType === 'attribute') {
         const attr = item.attribute;
         const value = attr ? await scrapeAttribute(el, attr) : '';
-        out.push({ name, value });
+        outItem[name] = value;
       } else {
-        out.push({ name, value: '' });
+        outItem[name] = '';
       }
     } catch (err) {
-      out.push({ name: item.name, value: '' });
+      outItem[name] = '';
     }
   }
-  return out;
+  return outItem;
 }
 
 module.exports.handler = async (event) => {
@@ -101,10 +100,10 @@ module.exports.handler = async (event) => {
 
     const results = await scrapeItemsFromContext(page, scrapeItemsDef);
 
-    const response = { status: 'SUCCESS', scrapeItems: results, error: '' };
+    const response = { status: 'SUCCESS', results: results, error: '' };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   } catch (err) {
-    const response = { status: 'ERROR', scrapeItems: [], error: String(err && err.message ? err.message : err) };
+    const response = { status: 'ERROR', results: [], error: String(err && err.message ? err.message : err) };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   } finally {
     if (browser) {
