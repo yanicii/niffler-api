@@ -18,18 +18,6 @@ provider:
       - NIFFLER_API_KEY
 
 functions:
-#  niffler-pawn:
-#    handler: src/niffler-pawn/lambda.handler
-#    memorySize: 2048
-#    timeout: 60
-#    package:
-#      individually: true
-#      patterns:
-#        - '!./**'
-#        - ./src/niffler-pawn/**
-#        - '!./src/niffler-pawn/node_modules/chrome-aws-lambda/**'
-#    layers:
-#      - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:22
   niffler-api:
     handler: src/niffler-api/lambda.handler
     memorySize: 2048
@@ -44,6 +32,32 @@ functions:
     events:
       - http:
           path: scrape
+          method: post
+          private: true
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Content-Type
+              - X-Api-Key
+              - Authorization
+            allowCredentials: false
+            methods:
+              - OPTIONS
+              - POST
+
+  niffler-api-slim:
+    handler: src/niffler-api-slim/lambda.handler
+    memorySize: 256
+    timeout: 15
+    package:
+      individually: true
+      patterns:
+        - '!./**'
+        - ./src/niffler-api-slim/**
+    events:
+      - http:
+          path: scrape-slim
           method: post
           private: true
           cors:
