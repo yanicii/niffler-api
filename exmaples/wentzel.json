@@ -1,0 +1,44 @@
+{
+    "url": "https://wentzel-dr.de/immobilien/?frymo_query=%7B%22kauf-suche%22:%7B%22rooms_from%22:%222.5%22,%22search_string%22:%22Hamburg%22,%22s_fields%22:%22title,external_id,zip_code,location,internal_id%22,%22marketing_type%22:%22218%22,%22order_by%22:%22date_desc%22%7D%7D",
+    "scrapeItems": [
+        {
+            "selector": ".frymo-listing-content",
+            "scrapeType": "list",
+            "name": "apartments",
+            "listItems": [
+                {
+                    "selector": ".frymo-listing-title a",
+                    "scrapeType": "attribute",
+                    "attribute": "href",
+                    "name": "_id"
+                },
+                {
+                    "selector": ".frymo-listing-title a",
+                    "scrapeType": "attribute",
+                    "attribute": "href",
+                    "name": "link"
+                },
+                {
+                    "selector": ".frymo-listing-title a",
+                    "scrapeType": "text",
+                    "name": "title"
+                },
+                {
+                    "selector": ".frymo-listing-area .frymo-listing-meta-item-value",
+                    "scrapeType": "text",
+                    "name": "area"
+                },
+                {
+                    "selector": ".frymo-listing-rooms .frymo-listing-meta-item-value",
+                    "scrapeType": "text",
+                    "name": "rooms"
+                },
+                {
+                    "selector": ".frymo-listing-price-value",
+                    "scrapeType": "text",
+                    "name": "coldCosts"
+                }
+            ]
+        }
+    ]
+}
