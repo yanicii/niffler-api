@@ -1,42 +1,45 @@
 {
-    "url": "https://www.saga.hamburg/immobiliensuche?Kategorie=APARTMENT",
-    "scrapeItems": [
+  "url": "https://www.saga.hamburg/immobiliensuche?Kategorie=APARTMENT",
+  "scrapeItems": [
+    {
+      "selector": "#APARTMENT .immo-container .immo-item",
+      "scrapeType": "list",
+      "name": "apartments",
+      "listItems": [
         {
-            "selector": "#APARTMENT .immo-container .immo-item",
-            "scrapeType": "list",
-            "name": "apartments",
-            "listItems": [
-                {
-                    "selector": ".w-full a:first-of-type",
-                    "scrapeType": "attribute",
-                    "attribute": "href",
-                    "name": "_id"
-                },
-                {
-                    "selector": ".w-full a:first-of-type",
-                    "scrapeType": "attribute",
-                    "attribute": "href",
-                    "name": "link"
-                },
-                {
-                    "selector": ".w-full .font-bold",
-                    "scrapeType": "text",
-                    "name": "quarter"
-                },
-                {
-                    "selector": "p[data-rooms]",
-                    "scrapeType": "attribute",
-                    "attribute": "data-rooms",
-                    "dataType": "number",
-                    "name": "rooms"
-                },
-                {
-                    "selector": "p[data-fullcosts]",
-                    "scrapeType": "attribute",
-                    "attribute": "data-fullcosts",
-                    "name": "fullCosts"
-                }
-            ]
+          "selector": ".w-full a:first-of-type",
+          "scrapeType": "attribute",
+          "attribute": "href",
+          "name": "_id"
+        },
+        {
+          "selector": ".w-full a:first-of-type",
+          "scrapeType": "attribute",
+          "attribute": "href",
+          "name": "link"
+        },
+        {
+          "selector": ".w-full .font-bold",
+          "scrapeType": "text",
+          "name": "quarter"
+        },
+        {
+          "selector": "p[data-rooms]",
+          "scrapeType": "attribute",
+          "attribute": "data-rooms",
+          "dataType": "number",
+          "name": "rooms"
+        },
+        {
+          "selector": "p[data-fullcosts]",
+          "scrapeType": "attribute",
+          "attribute": "data-fullcosts",
+          "name": "fullCosts"
         }
-    ]
+      ]
+    }
+  ],
+  "meta": {
+    "id": "saga"
+  }
 }

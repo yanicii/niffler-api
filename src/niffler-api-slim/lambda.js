@@ -94,13 +94,14 @@ module.exports.handler = async (event) => {
 
   const [body, parseErr] = parseBody(event || {});
   if (parseErr) {
-    return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', scrapeItems: [], error: parseErr }) };
+    return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', results: [], error: parseErr, meta: {} }) };
   }
 
   const url = body.url;
   const scrapeItemsDef = body.scrapeItems || [];
+  const meta = body.meta || {};
   if (!url) {
-    return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', scrapeItems: [], error: 'Missing "url"' }) };
+    return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', results: [], error: 'Missing "url"', meta }) };
   }
 
   try {
@@ -115,7 +116,7 @@ module.exports.handler = async (event) => {
 
     if (!res.ok) {
       const msg = `HTTP ${res.status} when fetching URL`;
-      const response = { status: 'ERROR', results: [], error: msg };
+      const response = { status: 'ERROR', results: [], error: msg, meta };
       return { statusCode: 200, headers, body: JSON.stringify(response) };
     }
 
@@ -124,10 +125,10 @@ module.exports.handler = async (event) => {
 
     const results = scrapeItemsFromContext($, $.root(), scrapeItemsDef);
 
-    const response = { status: 'SUCCESS', results: results, error: '' };
+    const response = { status: 'SUCCESS', results: results, error: '', meta };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   } catch (err) {
-    const response = { status: 'ERROR', results: [], error: String(err && err.message ? err.message : err) };
+    const response = { status: 'ERROR', results: [], error: String(err && err.message ? err.message : err), meta };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   }
 };
