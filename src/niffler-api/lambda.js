@@ -12,6 +12,21 @@ function parseBody(event) {
   }
 }
 
+function convertValue(raw, dataType) {
+  if (!dataType) return raw;
+  if (dataType === 'number') {
+    const num = Number(String(raw).replace(/,/g, '.').trim());
+    return Number.isFinite(num) ? num : null;
+  }
+  if (dataType === 'boolean') {
+    const s = String(raw).trim().toLowerCase();
+    if (s === 'true' || s === '1' || s === 'yes') return true;
+    if (s === 'false' || s === '0' || s === 'no') return false;
+    return Boolean(s);
+  }
+  return raw;
+}
+
 async function scrapeText(elHandle) {
   const text = await elHandle.evaluate((el) => el.textContent?.trim() || '');
   return text;
@@ -54,11 +69,11 @@ async function scrapeItemsFromContext(context, itemsDef) {
 
       if (scrapeType === 'text') {
         const value = await scrapeText(el);
-        outItem[name] = value;
+        outItem[name] = convertValue(value, item.dataType);
       } else if (scrapeType === 'attribute') {
         const attr = item.attribute;
         const value = attr ? await scrapeAttribute(el, attr) : '';
-        outItem[name] = value;
+        outItem[name] = convertValue(value, item.dataType);
       } else {
         outItem[name] = '';
       }

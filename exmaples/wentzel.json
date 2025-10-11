@@ -31,6 +31,7 @@
                 {
                     "selector": ".frymo-listing-rooms .frymo-listing-meta-item-value",
                     "scrapeType": "text",
+                    "dataType": "number",
                     "name": "rooms"
                 },
                 {

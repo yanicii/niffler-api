@@ -27,6 +27,7 @@
                     "selector": "p[data-rooms]",
                     "scrapeType": "attribute",
                     "attribute": "data-rooms",
+                    "dataType": "number",
                     "name": "rooms"
                 },
                 {
