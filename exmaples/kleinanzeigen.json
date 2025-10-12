@@ -1,0 +1,49 @@
+{
+    "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2.5%2C+options:wohnung_mieten.balcony_b",
+    "scrapeItems": [
+        {
+            "selector": ".ad-listitem.fully-clickable-card",
+            "scrapeType": "list",
+            "name": "apartments",
+            "listItems": [
+                {
+                    "selector": ".aditem",
+                    "scrapeType": "attribute",
+                    "attribute": "data-href",
+                    "name": "_id"
+                },
+                {
+                    "selector": ".aditem",
+                    "scrapeType": "attribute",
+                    "attribute": "data-href",
+                    "name": "link"
+                },
+                {
+                    "selector": ".aditem-main--top--left",
+                    "scrapeType": "text",
+                    "name": "area"
+                },
+                {
+                    "selector": ".aditem-main--middle .text-module-begin",
+                    "scrapeType": "text",
+                    "name": "title"
+                },
+                {
+                    "selector": ".aditem-main--middle--tags",
+                    "scrapeType": "text",
+                    "name": "roomsInfo"
+                },
+                {
+                    "selector": ".aditem-main--middle--price-shipping--price",
+                    "scrapeType": "text",
+                    "name": "fullCosts"
+                }
+            ]
+        }
+    ],
+  "meta": {
+    "id": "kleinanzeigen",
+    "title": "Kleinanzeigen",
+    "linkPrefix": "https://www.kleinanzeigen.de"
+  }
+}

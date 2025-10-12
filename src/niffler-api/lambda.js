@@ -29,7 +29,8 @@ function convertValue(raw, dataType) {
 
 async function scrapeText(elHandle) {
   const text = await elHandle.evaluate((el) => el.textContent?.trim() || '');
-  return text;
+  const normalized = text.replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  return normalized;
 }
 
 async function scrapeAttribute(elHandle, attribute) {

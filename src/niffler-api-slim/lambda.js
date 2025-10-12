@@ -27,7 +27,8 @@ function convertValue(raw, dataType) {
 }
 
 function scrapeText($, el) {
-  return $(el).text().trim();
+  const text = $(el).text().trim();
+  return text.replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
 function scrapeAttribute($, el, attribute) {
