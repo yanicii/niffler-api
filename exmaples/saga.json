@@ -19,6 +19,11 @@
           "name": "link"
         },
         {
+          "selector": ".w-full a:first-of-type h3",
+          "scrapeType": "text",
+          "name": "title"
+        },
+        {
           "selector": ".w-full .font-bold",
           "scrapeType": "text",
           "name": "quarter"
@@ -35,7 +40,8 @@
           "scrapeType": "attribute",
           "attribute": "data-fullcosts",
           "name": "fullCosts"
-        }
+        },
+        {}
       ]
     }
   ],
