@@ -50,7 +50,9 @@
         }
       ],
       "meta": {
-        "id": "saga"
+        "id": "saga",
+        "title": "Saga",
+        "linkPrefix": "https://www.saga.hamburg"
       }
     },
     {
@@ -98,7 +100,9 @@
         }
       ],
       "meta": {
-        "id": "wentzel"
+        "id": "wentzel",
+        "title": "Wentzel",
+        "linkPrefix": ""
       }
     }
   ]
