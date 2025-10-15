@@ -128,7 +128,7 @@
             {
               "selector": ".aditem-main--top--left",
               "scrapeType": "text",
-              "name": "area"
+              "name": "quarter"
             },
             {
               "selector": ".aditem-main--middle .text-module-begin",
