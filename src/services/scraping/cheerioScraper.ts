@@ -1,4 +1,4 @@
-import { convertValue } from './convert';
+import { convertValue, extractByRegex } from './convert';
 
 // Minimal typing to avoid adding external types, cheerio provides types but keep it loose here
 export function scrapeItemsFromContext($: any, context: any, itemsDef: any[]): Record<string, any> {
@@ -41,11 +41,13 @@ export function scrapeItemsFromContext($: any, context: any, itemsDef: any[]): R
       }
 
       if (scrapeType === 'text') {
-        const value = scrapeText($, el);
+        let value = scrapeText($, el);
+        value = extractByRegex(value, (item as any).regex);
         outItem[name] = convertValue(value, (item as any).dataType);
       } else if (scrapeType === 'attribute') {
         const attr = (item as any).attribute as string | undefined;
-        const value = attr ? scrapeAttribute($, el, attr) : '';
+        let value = attr ? scrapeAttribute($, el, attr) : '';
+        value = extractByRegex(value, (item as any).regex);
         outItem[name] = convertValue(value, (item as any).dataType);
       } else {
         outItem[name] = '';

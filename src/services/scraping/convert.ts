@@ -12,3 +12,16 @@ export function convertValue(raw: any, dataType?: string): any {
   }
   return raw;
 }
+
+export function extractByRegex(raw: any, pattern?: string): any {
+  if (!pattern) return raw;
+  try {
+    const input = String(raw);
+    const re = new RegExp(pattern);
+    const match = input.match(re);
+    if (!match) return raw;
+    return match[1] != null ? match[1] : match[0];
+  } catch (_) {
+    return raw;
+  }
+}

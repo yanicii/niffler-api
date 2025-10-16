@@ -1,4 +1,4 @@
-import { convertValue } from './convert';
+import { convertValue, extractByRegex } from './convert';
 
 // Using loose any types to avoid adding puppeteer types as a dependency right now
 export async function scrapeItemsFromContext(context: any, itemsDef: any[]): Promise<Record<string, any>> {
@@ -42,11 +42,13 @@ export async function scrapeItemsFromContext(context: any, itemsDef: any[]): Pro
       }
 
       if (scrapeType === 'text') {
-        const value = await scrapeText(el);
+        let value = await scrapeText(el);
+        value = extractByRegex(value, (item as any).regex);
         outItem[name] = convertValue(value, item.dataType);
       } else if (scrapeType === 'attribute') {
         const attr = item.attribute;
-        const value = attr ? await scrapeAttribute(el, attr) : '';
+        let value = attr ? await scrapeAttribute(el, attr) : '';
+        value = extractByRegex(value, (item as any).regex);
         outItem[name] = convertValue(value, item.dataType);
       } else {
         outItem[name] = '';
