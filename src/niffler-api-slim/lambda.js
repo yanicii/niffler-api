@@ -1,6 +1,7 @@
 'use strict';
 
 const cheerio = require('cheerio');
+const { scrapeItemsFromContext } = require('../services/scraping/cheerioScraper');
 
 function parseBody(event) {
   try {
@@ -9,77 +10,6 @@ function parseBody(event) {
   } catch (e) {
     return [null, `Invalid JSON body: ${e.message}`];
   }
-}
-
-function convertValue(raw, dataType) {
-  if (!dataType) return raw;
-  if (dataType === 'number') {
-    const num = Number(String(raw).replace(/,/g, '.').trim());
-    return Number.isFinite(num) ? num : null;
-  }
-  if (dataType === 'boolean') {
-    const s = String(raw).trim().toLowerCase();
-    if (s === 'true' || s === '1' || s === 'yes') return true;
-    if (s === 'false' || s === '0' || s === 'no') return false;
-    return Boolean(s);
-  }
-  return raw;
-}
-
-function scrapeText($, el) {
-  const text = $(el).text().trim();
-  return text.replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
-}
-
-function scrapeAttribute($, el, attribute) {
-  const val = $(el).attr(attribute);
-  return (val == null ? '' : String(val));
-}
-
-function scrapeList($, context, listDef) {
-  const results = [];
-  const elements = $(context).find(listDef.selector).toArray();
-  for (const el of elements) {
-    const nestedItem = scrapeItemsFromContext($, el, listDef.listItems);
-    results.push(nestedItem);
-  }
-  return results;
-}
-
-function scrapeItemsFromContext($, context, itemsDef) {
-  const outItem = {};
-  for (const item of itemsDef) {
-    const { selector, scrapeType, name } = item;
-    if (!selector || !scrapeType || !name) continue;
-
-    try {
-      if (scrapeType === 'list') {
-        const value = scrapeList($, context, item);
-        outItem[name] = value;
-        continue;
-      }
-
-      const el = $(context).find(selector).get(0);
-      if (!el) {
-        outItem[name] = '';
-        continue;
-      }
-
-      if (scrapeType === 'text') {
-        const value = scrapeText($, el);
-        outItem[name] = convertValue(value, item.dataType);
-      } else if (scrapeType === 'attribute') {
-        const attr = item.attribute;
-        const value = attr ? scrapeAttribute($, el, attr) : '';
-        outItem[name] = convertValue(value, item.dataType);
-      } else {
-        outItem[name] = '';
-      }
-    } catch (_) {
-      outItem[name] = '';
-    }
-  }
-  return outItem;
 }
 
 module.exports.handler = async (event) => {
@@ -133,3 +63,4 @@ module.exports.handler = async (event) => {
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   }
 };
+
