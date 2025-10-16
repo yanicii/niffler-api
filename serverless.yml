@@ -22,12 +22,6 @@ functions:
     handler: src/niffler-api/lambda.handler
     memorySize: 2048
     timeout: 20
-    package:
-      individually: true
-      patterns:
-        - '!./**'
-        - ./src/niffler-api/**
-        - ./src/services/**
     layers:
       - arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:50
     events:
@@ -51,12 +45,6 @@ functions:
     handler: src/niffler-api-slim/lambda.handler
     memorySize: 2048
     timeout: 20
-    package:
-      individually: true
-      patterns:
-        - '!./**'
-        - ./src/niffler-api-slim/**
-        - ./src/services/**
     events:
       - http:
           path: scrape-slim
