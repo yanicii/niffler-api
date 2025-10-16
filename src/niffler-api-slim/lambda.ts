@@ -1,25 +1,24 @@
-'use strict';
+import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
+import { load } from 'cheerio';
+import { scrapeItemsFromContext } from '../services/scraping/cheerioScraper';
 
-const cheerio = require('cheerio');
-const { scrapeItemsFromContext } = require('../services/scraping/cheerioScraper');
-
-function parseBody(event) {
+function parseBody(event: Partial<APIGatewayProxyEventV2>): [any, string | null] {
   try {
     const body = typeof event.body === 'string' ? JSON.parse(event.body) : (event.body || {});
     return [body, null];
-  } catch (e) {
+  } catch (e: any) {
     return [null, `Invalid JSON body: ${e.message}`];
   }
 }
 
-module.exports.handler = async (event) => {
+export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json',
-  };
+  } as const;
 
-  if (event?.requestContext?.http?.method === 'OPTIONS' || event?.httpMethod === 'OPTIONS') {
+  if (event?.requestContext?.http?.method === 'OPTIONS' || (event as any)?.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
 
@@ -28,9 +27,9 @@ module.exports.handler = async (event) => {
     return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', results: [], error: parseErr, meta: {} }) };
   }
 
-  const url = body.url;
-  const scrapeItemsDef = body.scrapeItems || [];
-  const meta = body.meta || {};
+  const url: string | undefined = body.url;
+  const scrapeItemsDef: any[] = body.scrapeItems || [];
+  const meta: Record<string, any> = body.meta || {};
   if (!url) {
     return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', results: [], error: 'Missing "url"', meta }) };
   }
@@ -38,7 +37,6 @@ module.exports.handler = async (event) => {
   try {
     const res = await fetch(url, {
       headers: {
-        // Some sites gate responses based on UA
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.5',
@@ -52,15 +50,14 @@ module.exports.handler = async (event) => {
     }
 
     const html = await res.text();
-    const $ = cheerio.load(html);
+    const $ = load(html);
 
     const results = scrapeItemsFromContext($, $.root(), scrapeItemsDef);
 
     const response = { status: 'SUCCESS', results: results, error: '', meta };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
-  } catch (err) {
+  } catch (err: any) {
     const response = { status: 'ERROR', results: [], error: String(err && err.message ? err.message : err), meta };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   }
 };
-

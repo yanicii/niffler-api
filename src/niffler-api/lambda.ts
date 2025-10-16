@@ -1,27 +1,26 @@
-'use strict';
+import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
+import { createLambdaPuppeteer, createLocalPuppeteer } from './util/browser';
+import { scrapeItemsFromContext } from '../services/scraping/puppeteerScraper';
 
-const { createLambdaPuppeteer, createLocalPuppeteer } = require('./util/browser');
-const { scrapeItemsFromContext } = require('../services/scraping/puppeteerScraper');
 const OFFLINE = process.env.IS_OFFLINE === 'true';
 
-function parseBody(event) {
+function parseBody(event: Partial<APIGatewayProxyEventV2>): [any, string | null] {
   try {
     const body = typeof event.body === 'string' ? JSON.parse(event.body) : (event.body || {});
     return [body, null];
-  } catch (e) {
+  } catch (e: any) {
     return [null, `Invalid JSON body: ${e.message}`];
   }
 }
 
-module.exports.handler = async (event) => {
+export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json',
   };
 
-  // Handle CORS preflight
-  if (event?.requestContext?.http?.method === 'OPTIONS' || event?.httpMethod === 'OPTIONS') {
+  if (event?.requestContext?.http?.method === 'OPTIONS' || (event as any)?.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
 
@@ -30,14 +29,14 @@ module.exports.handler = async (event) => {
     return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', results: [], error: parseErr, meta: {} }) };
   }
 
-  const url = body.url;
-  const scrapeItemsDef = body.scrapeItems || [];
-  const meta = body.meta || {};
+  const url: string | undefined = body.url;
+  const scrapeItemsDef: any[] = body.scrapeItems || [];
+  const meta: Record<string, any> = body.meta || {};
   if (!url) {
     return { statusCode: 400, headers, body: JSON.stringify({ status: 'ERROR', results: [], error: 'Missing "url"', meta }) };
   }
 
-  let browser;
+  let browser: any;
   try {
     browser = await (OFFLINE ? createLocalPuppeteer() : createLambdaPuppeteer());
     const page = await browser.newPage();
@@ -47,7 +46,7 @@ module.exports.handler = async (event) => {
 
     const response = { status: 'SUCCESS', results: results, error: '', meta };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
-  } catch (err) {
+  } catch (err: any) {
     const response = { status: 'ERROR', results: [], error: String(err && err.message ? err.message : err), meta };
     return { statusCode: 200, headers, body: JSON.stringify(response) };
   } finally {
@@ -56,4 +55,3 @@ module.exports.handler = async (event) => {
     }
   }
 };
-

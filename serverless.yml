@@ -49,8 +49,8 @@ functions:
 
   niffler-api-slim:
     handler: src/niffler-api-slim/lambda.handler
-    memorySize: 256
-    timeout: 15
+    memorySize: 2048
+    timeout: 20
     package:
       individually: true
       patterns:
@@ -75,4 +75,18 @@ functions:
               - POST
 
 plugins:
+  - serverless-esbuild
   - serverless-offline
+
+custom:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node20
+    platform: node
+    concurrency: 10
+    external:
+      - chrome-aws-lambda
+      - '@sparticuz/chromium'
+    tsconfig: tsconfig.json
