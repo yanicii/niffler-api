@@ -39,7 +39,8 @@
           "selector": "p[data-fullcosts]",
           "scrapeType": "attribute",
           "attribute": "data-fullcosts",
-          "name": "fullCosts"
+          "name": "fullCosts",
+          "dataType": "number"
         },
         {}
       ]

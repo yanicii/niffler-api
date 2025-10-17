@@ -1,5 +1,5 @@
 {
-    "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2.5%2C+options:wohnung_mieten.balcony_b",
+    "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2%2C",
     "scrapeItems": [
         {
             "selector": ".ad-listitem.fully-clickable-card",
@@ -28,10 +28,19 @@
                     "scrapeType": "text",
                     "name": "title"
                 },
-                {
+                {  
                     "selector": ".aditem-main--middle--tags",
                     "scrapeType": "text",
-                    "name": "roomsInfo"
+                    "dataType": "number",
+                    "regex": "(\\d+)\\s*Zi\\.",
+                    "name": "rooms"
+                },
+                {  
+                    "selector": ".aditem-main--middle--tags",
+                    "scrapeType": "text",
+                    "dataType": "number",
+                    "regex": "(\\d+)\\s*m²",
+                    "name": "area"
                 },
                 {
                     "selector": ".aditem-main--middle--price-shipping--price",

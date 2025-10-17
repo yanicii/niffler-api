@@ -41,10 +41,8 @@
               "selector": "p[data-fullcosts]",
               "scrapeType": "attribute",
               "attribute": "data-fullcosts",
-              "name": "fullCosts"
-            },
-            {
-
+              "name": "fullCosts",
+              "dataType": "number"
             }
           ]
         }
@@ -83,7 +81,8 @@
             {
               "selector": ".frymo-listing-area .frymo-listing-meta-item-value",
               "scrapeType": "text",
-              "name": "area"
+              "name": "area",
+              "dataType": "number"
             },
             {
               "selector": ".frymo-listing-rooms .frymo-listing-meta-item-value",
@@ -94,7 +93,9 @@
             {
               "selector": ".frymo-listing-price-value",
               "scrapeType": "text",
-              "name": "coldCosts"
+              "name": "coldCosts",
+              "dataType": "number",
+              "regex": "([\\d\\.]+,?\\d*)\\s*€"
             }
           ]
         }
@@ -106,7 +107,7 @@
       }
     },
     {
-      "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2.5%2C+options:wohnung_mieten.balcony_b",
+      "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2%2C",
       "scrapeItems": [
         {
           "selector": ".ad-listitem.fully-clickable-card",
@@ -138,7 +139,16 @@
             {
               "selector": ".aditem-main--middle--tags",
               "scrapeType": "text",
-              "name": "roomsInfo"
+              "dataType": "number",
+              "regex": "(\\d+)\\s*Zi\\.",
+              "name": "rooms"
+            },
+            {
+              "selector": ".aditem-main--middle--tags",
+              "scrapeType": "text",
+              "dataType": "number",
+              "regex": "(\\d+)\\s*m²",
+              "name": "area"
             },
             {
               "selector": ".aditem-main--middle--price-shipping--price",

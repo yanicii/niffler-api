@@ -26,7 +26,8 @@
         {
           "selector": ".frymo-listing-area .frymo-listing-meta-item-value",
           "scrapeType": "text",
-          "name": "area"
+          "name": "area",
+          "dataType": "number"
         },
         {
           "selector": ".frymo-listing-rooms .frymo-listing-meta-item-value",
@@ -37,7 +38,9 @@
         {
           "selector": ".frymo-listing-price-value",
           "scrapeType": "text",
-          "name": "coldCosts"
+          "name": "coldCosts",
+          "dataType": "number",
+          "regex": "([\\d\\.]+,?\\d*)\\s*€"
         }
       ]
     }

@@ -1,7 +1,7 @@
 export function convertValue(raw: any, dataType?: string): any {
   if (!dataType) return raw;
   if (dataType === 'number') {
-    const num = Number(String(raw).replace(/,/g, '.').trim());
+    const num = Number(String(raw).replace('.', '').replace(',', '.').trim());
     return Number.isFinite(num) ? num : null;
   }
   if (dataType === 'boolean') {
