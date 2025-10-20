@@ -13,7 +13,7 @@
   "type": "commonjs",
   "devDependencies": {
     "esbuild": "^0.25.11",
-    "serverless": "^3.38.0",
+    "serverless": "^4.21.1",
     "serverless-esbuild": "^1.55.1",
     "serverless-offline": "^13.3.3",
     "typescript": "^5.9.3"
