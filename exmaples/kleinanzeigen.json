@@ -45,7 +45,7 @@
                 {
                     "selector": ".aditem-main--middle--price-shipping--price",
                     "scrapeType": "text",
-                    "name": "fullCosts"
+                    "name": "coldCosts"
                 }
             ]
         }
