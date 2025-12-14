@@ -107,7 +107,7 @@
       }
     },
     {
-      "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2%2C",
+      "url": "https://www.kleinanzeigen.de/s-wohnung-mieten/hamburg/anzeige:angebote/preis::1700/c203l9409+wohnung_mieten.qm_d:50%2C+wohnung_mieten.swap_s:nein+wohnung_mieten.zimmer_d:2%2C+options:wohnung_mieten.balcony_b",
       "scrapeItems": [
         {
           "selector": ".ad-listitem.fully-clickable-card",
