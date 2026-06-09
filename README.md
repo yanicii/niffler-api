@@ -1,71 +1,200 @@
 # niffler-swarm
 
-Config-driven web scraping API running on AWS Lambda. Send a URL and a declarative scraping config, get structured data back.
+Config-driven web scraping API running on AWS Lambda. Send a URL and a declarative scraping config, get structured JSON back — no per-site scraper code required. Built to be called from other services (e.g. an n8n workflow on a schedule).
 
-## Endpoints
+- **No code per target site.** A scrape is fully described by a JSON `scrapeItems` config in the request body.
+- **Two engines, same contract.** Pick Puppeteer for JS-rendered pages or Cheerio for static HTML — request and response shapes are identical.
+- **Stateless HTTP.** One request → one page fetch → structured result.
 
-| Endpoint | Engine | Use case |
-|---|---|---|
-| `POST /scrape` | Puppeteer (headless Chrome) | JS-rendered pages / SPAs |
-| `POST /scrape-slim` | fetch + Cheerio | Static / server-rendered HTML |
+## Quick start
 
 Both endpoints are private and require an `X-Api-Key` header.
 
-## Request
+```bash
+curl -X POST "https://<api-id>.execute-api.eu-central-1.amazonaws.com/dev/scrape-slim" \
+  -H "X-Api-Key: $NIFFLER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/listings",
+    "scrapeItems": [
+      { "name": "title", "selector": "h1.title", "scrapeType": "text" }
+    ]
+  }'
+```
 
-```json
+The base URL is printed by `sls deploy` (or `sls offline`, which serves at `http://localhost:3000`). The API key is created by API Gateway under the name `NIFFLER_API_KEY` and shown in the deploy output.
+
+## Endpoints
+
+| Endpoint | Engine | Use it for | Cost / latency |
+|---|---|---|---|
+| `POST /scrape` | Puppeteer (headless Chrome) | JS-rendered pages, SPAs, content that appears only after scripts run | Slower, more memory (full Chromium) |
+| `POST /scrape-slim` | `fetch` + Cheerio | Static or server-rendered HTML | Fast, lightweight |
+
+**Rule of thumb:** try `/scrape-slim` first. If the data you need isn't in the raw HTML (because the site renders it client-side), use `/scrape`.
+
+Both:
+- accept the same request body and return the same response shape,
+- are **private** (API Gateway `X-Api-Key`),
+- support CORS preflight (`OPTIONS` returns `200`),
+- run in `eu-central-1`, `nodejs20.x`, 2048 MB, 20 s timeout.
+
+### `/scrape` (Puppeteer)
+
+Launches headless Chrome, navigates to `url`, waits for `networkidle0`, then scrapes. Uses the `@sparticuz/chromium` Lambda layer in AWS; falls back to local Puppeteer when `IS_OFFLINE=true`.
+
+### `/scrape-slim` (Cheerio)
+
+Fetches the URL with a desktop-Chrome `User-Agent`, parses the returned HTML with Cheerio, then scrapes. Does **not** execute JavaScript. If the upstream responds non-2xx, returns `status: "ERROR"` with `HTTP <code> when fetching URL`.
+
+## Request body
+
+```jsonc
 {
-  "url": "https://example.com/listings",
-  "scrapeItems": [
-    { "name": "title", "selector": "h1.title", "scrapeType": "text" },
-    { "name": "price", "selector": ".price", "scrapeType": "text", "regex": "([\\d.,]+)\\s*€", "dataType": "number" },
-    { "name": "link", "selector": "a.detail", "scrapeType": "attribute", "attribute": "href" },
-    {
-      "name": "items", "selector": ".card", "scrapeType": "list",
-      "listItems": [
-        { "name": "name", "selector": ".card-title", "scrapeType": "text" }
-      ]
-    }
-  ],
-  "meta": { "id": "my-search", "title": "Example" }
+  "url": "https://example.com/listings",      // required — page to scrape
+  "scrapeItems": [ /* see below */ ],          // what to extract
+  "meta": { "id": "my-search", "title": "Example" }  // optional, echoed back verbatim
 }
 ```
 
-### scrapeItems fields
+### `scrapeItems` fields
+
+Each entry describes one value to extract. `scrapeItems` is processed in order; the result is an object keyed by each item's `name`.
 
 | Field | Required | Description |
 |---|---|---|
 | `name` | yes | Key in the output object |
-| `selector` | yes | CSS selector |
+| `selector` | yes | CSS selector (evaluated within the current context — see `list`) |
 | `scrapeType` | yes | `"text"`, `"attribute"`, or `"list"` |
-| `attribute` | for `attribute` type | HTML attribute to read (e.g. `"href"`) |
-| `dataType` | no | `"number"` (handles German `1.234,56` format) or `"boolean"` |
-| `regex` | no | Regex to extract from the value (returns capture group 1, or full match) |
-| `listItems` | for `list` type | Nested array of scrapeItem definitions |
+| `attribute` | for `attribute` | HTML attribute to read (e.g. `"href"`, `"data-href"`) |
+| `regex` | no | Extracts from the value: returns **capture group 1** if present, else the full match. Falls back to the raw value if the pattern doesn't match or is invalid |
+| `dataType` | no | Post-processes the (regex-extracted) value: `"number"` or `"boolean"` |
+| `listItems` | for `list` | Array of nested `scrapeItem` defs, applied to **each** matched element |
+
+Notes on behavior (both engines):
+
+- **Only the first match** is used for `text`/`attribute` (`selector` resolves to one element). Use `list` to get many.
+- **Whitespace is normalized** for `text`: `\r\n` and runs of spaces collapse to a single space, then trimmed.
+- **Missing element** → the field is set to `""` (empty string), never omitted. A failed extraction is also swallowed to `""`, so the output keys are stable.
+- **`number` parsing handles German format**: `"1.234,56 €"` → strips `.`, swaps `,`→`.` → `1234.56`. Non-numeric → `null`. Pair with `regex` to strip the currency symbol first.
+- **`boolean`**: `true/1/yes` → `true`, `false/0/no` → `false`, otherwise truthiness of the string.
+- **`list` nests**: each element matched by the list `selector` becomes the context for its `listItems` (selectors inside run *relative* to that element). Lists can nest arbitrarily.
+
+### Example — list of apartments
+
+```jsonc
+{
+  "url": "https://www.example.de/s-wohnung-mieten",
+  "scrapeItems": [
+    {
+      "name": "apartments",
+      "selector": ".ad-listitem",
+      "scrapeType": "list",
+      "listItems": [
+        { "name": "link",  "selector": ".aditem", "scrapeType": "attribute", "attribute": "data-href" },
+        { "name": "title", "selector": ".text-module-begin", "scrapeType": "text" },
+        { "name": "rooms", "selector": ".tags", "scrapeType": "text", "regex": "(\\d+)\\s*Zi\\.", "dataType": "number" },
+        { "name": "area",  "selector": ".tags", "scrapeType": "text", "regex": "(\\d+)\\s*m²",   "dataType": "number" }
+      ]
+    }
+  ],
+  "meta": { "id": "example", "title": "Example", "linkPrefix": "https://www.example.de" }
+}
+```
+
+The `meta` object is opaque to the API and returned unchanged. By convention callers (e.g. the n8n workflow) put a stable `id`, a display `title`, and a `linkPrefix` to resolve relative `href`s downstream.
+
+See [`exmaples/`](./exmaples) for real, working configs (Kleinanzeigen, Saga, Wentzel).
 
 ## Response
+
+Same shape for success and error. **HTTP status is `200` even on scrape errors** — check the `status` field, not the HTTP code. (A malformed JSON body or a missing `url` returns `400`.)
+
+```jsonc
+{
+  "status": "SUCCESS",            // or "ERROR"
+  "results": { /* keyed by scrapeItems[].name */ },
+  "error": "",                    // populated when status === "ERROR"
+  "meta": { "id": "example" }     // echoed from the request
+}
+```
+
+Success example for the config above:
 
 ```json
 {
   "status": "SUCCESS",
-  "results": { "title": "Example Listing", "price": 1234.56, "link": "/detail/1", "items": [...] },
+  "results": {
+    "apartments": [
+      { "link": "/anzeige/1", "title": "2-Zimmer Altbau", "rooms": 2, "area": 58 },
+      { "link": "/anzeige/2", "title": "Helle 3-Zimmer", "rooms": 3, "area": 74 }
+    ]
+  },
   "error": "",
-  "meta": { "id": "my-search", "title": "Example" }
+  "meta": { "id": "example", "title": "Example", "linkPrefix": "https://www.example.de" }
 }
 ```
 
-## Setup
+| `status` | HTTP | When |
+|---|---|---|
+| `SUCCESS` | 200 | Page fetched and scraped (individual missing fields are `""`, still success) |
+| `ERROR` | 200 | Navigation/fetch failed, upstream non-2xx, or scraping threw |
+| `ERROR` | 400 | Invalid JSON body, or missing `url` |
+
+## Calling it from another project
+
+1. Get the deployed base URL and the `NIFFLER_API_KEY` from the deploy output (or AWS console → API Gateway).
+2. `POST` your config to `/scrape-slim` (static) or `/scrape` (JS) with the `X-Api-Key` header.
+3. Read `status` first; on `SUCCESS`, read `results` keyed by your `scrapeItems[].name`.
+
+Minimal client (TypeScript/`fetch`):
+
+```ts
+async function niffle(url: string, scrapeItems: unknown[], meta = {}) {
+  const res = await fetch(`${BASE_URL}/scrape-slim`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
+    body: JSON.stringify({ url, scrapeItems, meta }),
+  });
+  const data = await res.json();
+  if (data.status !== 'SUCCESS') throw new Error(data.error || 'scrape failed');
+  return data.results;
+}
+```
+
+The scheduled caller in production is an n8n workflow; its config lives in [`config/n8n-config.json`](./config/n8n-config.json).
+
+## Development
 
 ```bash
-# Install dependencies
+# Install dependencies (three separate package.json locations)
 npm ci && cd src/niffler-api && npm ci && cd ../niffler-api-slim && npm install && cd ../..
 
-# Run locally
+# Run locally — API Gateway emulation on http://localhost:3000
 IS_OFFLINE=true npx sls offline
 
 # Deploy
-npm run deploy:dev
-npm run deploy:prod
+npm run deploy:dev    # sls deploy --stage dev
+npm run deploy:prod   # sls deploy --stage prod
 ```
 
-See `exmaples/` for real scraping configs (Kleinanzeigen, Saga, Wentzel).
+No build step (esbuild bundles TypeScript at deploy time). No tests or linter configured.
+
+**CI/CD:** GitHub Actions deploys to the `dev` stage on push to `main`. Production deploy is manual via `npm run deploy:prod`.
+
+## Project layout
+
+```
+src/
+├── niffler-api/              # POST /scrape   — Puppeteer function
+│   ├── lambda.ts             # launches browser, navigates, scrapes
+│   └── util/browser.ts       # Lambda Chromium layer vs local Puppeteer
+├── niffler-api-slim/         # POST /scrape-slim — Cheerio function
+│   └── lambda.ts             # fetch HTML, parse, scrape
+└── services/scraping/        # shared, bundled into both functions
+    ├── puppeteerScraper.ts   # scrapeItemsFromContext() — Puppeteer
+    ├── cheerioScraper.ts     # scrapeItemsFromContext() — Cheerio
+    └── convert.ts            # convertValue() (German numbers) + extractByRegex()
+```
+
+See [`CLAUDE.md`](./CLAUDE.md) for architecture details aimed at code assistants.
