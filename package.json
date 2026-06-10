@@ -5,7 +5,12 @@
   "main": "index.js",
   "scripts": {
     "deploy:dev": "sls deploy --stage dev",
-    "deploy:prod": "sls deploy --stage prod"
+    "deploy:prod": "sls deploy --stage prod",
+    "cdk:install": "npm --prefix cdk ci",
+    "cdk:test": "npm --prefix cdk test",
+    "cdk:synth": "npm --prefix cdk run synth",
+    "cdk:deploy:dev": "npm --prefix cdk run deploy:dev",
+    "cdk:deploy:prod": "npm --prefix cdk run deploy:prod"
   },
   "keywords": [],
   "author": "",

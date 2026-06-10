@@ -22,7 +22,7 @@ curl -X POST "https://<api-id>.execute-api.eu-central-1.amazonaws.com/dev/scrape
   }'
 ```
 
-The base URL is printed by `sls deploy` (or `sls offline`, which serves at `http://localhost:3000`). The API key is created by API Gateway under the name `NIFFLER_API_KEY` and shown in the deploy output.
+The base URL is printed as the `ApiUrl` output of `cdk deploy` (locally, `sls offline` serves at `http://localhost:3000`). The API key is created by API Gateway under the name `niffler-api-key-<stage>`; the deploy output prints its id, and the value is fetched with `aws apigateway get-api-key --api-key <id> --include-value`.
 
 ## Endpoints
 
@@ -143,7 +143,7 @@ Success example for the config above:
 
 ## Calling it from another project
 
-1. Get the deployed base URL and the `NIFFLER_API_KEY` from the deploy output (or AWS console → API Gateway).
+1. Get the deployed base URL (`ApiUrl` deploy output) and the API key `niffler-api-key-<stage>` (AWS console → API Gateway → API Keys, or `aws apigateway get-api-key --api-key <id> --include-value`).
 2. `POST` your config to `/scrape-slim` (static) or `/scrape` (JS) with the `X-Api-Key` header.
 3. Read `status` first; on `SUCCESS`, read `results` keyed by your `scrapeItems[].name`.
 
@@ -173,14 +173,19 @@ npm ci && cd src/niffler-api && npm ci && cd ../niffler-api-slim && npm install 
 # Run locally — API Gateway emulation on http://localhost:3000
 IS_OFFLINE=true npx sls offline
 
+# Infrastructure (AWS CDK app in cdk/)
+npm run cdk:install      # npm ci inside cdk/
+npm run cdk:test         # CDK stack assertion tests (jest)
+npm run cdk:synth        # synthesize CloudFormation for stage dev
+
 # Deploy
-npm run deploy:dev    # sls deploy --stage dev
-npm run deploy:prod   # sls deploy --stage prod
+npm run cdk:deploy:dev   # cdk deploy -c stage=dev
+npm run cdk:deploy:prod  # cdk deploy -c stage=prod
 ```
 
-No build step (esbuild bundles TypeScript at deploy time). No tests or linter configured.
+No build step (esbuild bundles TypeScript at deploy time). The only tests are the CDK stack assertions; no linter configured. The Serverless Framework config (`serverless.yml`) is kept solely for `sls offline` local development — deployment is CDK.
 
-**CI/CD:** GitHub Actions deploys to the `dev` stage on push to `main`. Production deploy is manual via `npm run deploy:prod`.
+**CI/CD:** GitHub Actions deploys to the `dev` stage on push to `main` (`main.yml`). Production deploys via the manually triggered `prod` workflow (`prod.yml`, workflow_dispatch) or locally with `npm run cdk:deploy:prod`.
 
 ## Project layout
 

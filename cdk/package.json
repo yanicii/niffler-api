@@ -1,0 +1,25 @@
+{
+  "name": "niffler-api-cdk",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "jest",
+    "cdk": "cdk",
+    "deploy:dev": "cdk deploy --all --require-approval never -c stage=dev",
+    "deploy:prod": "cdk deploy --all --require-approval never -c stage=prod",
+    "synth": "cdk synth -c stage=dev"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.181.1",
+    "aws-cdk-lib": "^2.181.1",
+    "constructs": "^10.4.2",
+    "esbuild": "^0.25.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.13.1"
+  }
+}
