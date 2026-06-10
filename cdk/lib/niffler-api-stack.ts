@@ -6,6 +6,7 @@ import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as logs from 'aws-cdk-lib/aws-logs';
 
 // Public layer providing the headless Chromium binary consumed by
 // @sparticuz/chromium (same ARN the serverless stack used).
@@ -36,6 +37,9 @@ export class NifflerApiStack extends Stack {
       runtime: lambda.Runtime.NODEJS_20_X,
       memorySize: 2048,
       timeout: Duration.seconds(20),
+      logGroup: new logs.LogGroup(this, 'ScrapeHandlerLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+      }),
       layers: [chromiumLayer],
       depsLockFilePath: path.join(projectRoot, 'src', 'niffler-api', 'package-lock.json'),
       bundling: {
@@ -55,6 +59,9 @@ export class NifflerApiStack extends Stack {
       runtime: lambda.Runtime.NODEJS_20_X,
       memorySize: 2048,
       timeout: Duration.seconds(20),
+      logGroup: new logs.LogGroup(this, 'SlimScrapeHandlerLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+      }),
       depsLockFilePath: path.join(projectRoot, 'src', 'niffler-api-slim', 'package-lock.json'),
       bundling: {
         minify: false,

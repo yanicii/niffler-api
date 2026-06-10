@@ -56,6 +56,15 @@ describe('NifflerApiStack', () => {
     });
   });
 
+  test('Given the functions, then their logs are retained for three months', () => {
+    const template = synth();
+
+    const groups = template.findResources('AWS::Logs::LogGroup', {
+      Properties: { RetentionInDays: 90 },
+    });
+    expect(Object.keys(groups)).toHaveLength(2);
+  });
+
   test('Given the functions, then they may send mail via SES', () => {
     const template = synth();
 
