@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**niffler-swarm** is a config-driven web scraping API deployed as AWS Lambda functions via Serverless Framework v3. It exposes two POST endpoints that accept a URL and a declarative scraping config, returning structured data. An external n8n workflow calls these endpoints on a schedule (config in `config/n8n-config.json`).
+**niffler-api** is a config-driven web scraping API deployed as AWS Lambda functions via Serverless Framework v3. It exposes two POST endpoints that accept a URL and a declarative scraping config, returning structured data. An external n8n workflow calls these endpoints on a schedule (config in `config/n8n-config.json`).
 
 ## Commands
 

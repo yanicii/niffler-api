@@ -1,4 +1,4 @@
-# niffler-swarm
+# niffler-api
 
 Config-driven web scraping API running on AWS Lambda. Send a URL and a declarative scraping config, get structured JSON back — no per-site scraper code required. Built to be called from other services (e.g. an n8n workflow on a schedule).
 
