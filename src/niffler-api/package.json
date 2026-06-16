@@ -2,12 +2,12 @@
   "name": "niffler-api",
   "version": "0.1.0",
   "description": "HTTP API for on-demand scraping via Puppeteer",
+  "license": "MIT",
   "main": "lambda.js",
   "scripts": {
     "test": "echo \"No tests\" && exit 0"
   },
   "dependencies": {
-    "aws-sdk": "^2.1237.0",
     "puppeteer": "^19.0.0"
   },
   "devDependencies": {

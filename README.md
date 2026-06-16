@@ -22,7 +22,7 @@ curl -X POST "https://<api-id>.execute-api.eu-central-1.amazonaws.com/dev/scrape
   }'
 ```
 
-The base URL is printed as the `ApiUrl` output of `cdk deploy` (locally, `sls offline` serves at `http://localhost:3000`). The API key is created by API Gateway under the name `niffler-api-key-<stage>`; the deploy output prints its id, and the value is fetched with `aws apigateway get-api-key --api-key <id> --include-value`.
+The base URL is printed as the `ApiUrl` output of `cdk deploy` (locally, `npm run dev` serves at `http://localhost:3000`). The API key is created by API Gateway under the name `niffler-api-key-<stage>`; the deploy output prints its id, and the value is fetched with `aws apigateway get-api-key --api-key <id> --include-value`.
 
 ## Endpoints
 
@@ -41,7 +41,7 @@ Both:
 
 ### `/scrape` (Puppeteer)
 
-Launches headless Chrome, navigates to `url`, waits for `networkidle0`, then scrapes. Uses the `@sparticuz/chromium` Lambda layer in AWS; falls back to local Puppeteer when `IS_OFFLINE=true`.
+Launches headless Chrome, navigates to `url`, waits for `networkidle0`, then scrapes. Uses the `@sparticuz/chromium` Lambda layer in AWS; falls back to local Puppeteer when `IS_OFFLINE=true` (set automatically by `npm run dev`).
 
 ### `/scrape-slim` (Cheerio)
 
@@ -104,7 +104,7 @@ Notes on behavior (both engines):
 
 The `meta` object is opaque to the API and returned unchanged. By convention callers (e.g. the n8n workflow) put a stable `id`, a display `title`, and a `linkPrefix` to resolve relative `href`s downstream.
 
-See [`exmaples/`](./exmaples) for real, working configs (Kleinanzeigen, Saga, Wentzel).
+See [`examples/`](./examples) for real, working configs (Kleinanzeigen, Wentzel).
 
 ## Response
 
@@ -162,7 +162,7 @@ async function niffle(url: string, scrapeItems: unknown[], meta = {}) {
 }
 ```
 
-The scheduled caller in production is an n8n workflow; its config lives in [`config/n8n-config.json`](./config/n8n-config.json).
+A typical scheduled caller is an n8n workflow that holds an array of `{ url, scrapeItems, meta }` entries and `POST`s each to the API on a timer.
 
 ## Development
 
@@ -170,8 +170,11 @@ The scheduled caller in production is an n8n workflow; its config lives in [`con
 # Install dependencies (three separate package.json locations)
 npm ci && cd src/niffler-api && npm ci && cd ../niffler-api-slim && npm install && cd ../..
 
-# Run locally — API Gateway emulation on http://localhost:3000
-IS_OFFLINE=true npx sls offline
+# Run locally — http server invoking the handlers directly on http://localhost:3000
+npm run dev              # sets IS_OFFLINE=true and serves /scrape and /scrape-slim
+
+# Test the scraping logic (convert, Cheerio scraper, slim handler)
+npm test                 # jest over src/
 
 # Infrastructure (AWS CDK app in cdk/)
 npm run cdk:install      # npm ci inside cdk/
@@ -183,7 +186,7 @@ npm run cdk:deploy:dev   # cdk deploy -c stage=dev
 npm run cdk:deploy:prod  # cdk deploy -c stage=prod
 ```
 
-No build step (esbuild bundles TypeScript at deploy time). The only tests are the CDK stack assertions; no linter configured. The Serverless Framework config (`serverless.yml`) is kept solely for `sls offline` local development — deployment is CDK.
+No build step (esbuild bundles TypeScript at deploy time). Two test suites: `npm test` covers the scraping logic in `src/`; `npm run cdk:test` covers the synthesized infrastructure. The local server (`src/local/server.ts`) does **not** enforce the `X-Api-Key` check that API Gateway applies in AWS — it is for logic development only. No linter is configured.
 
 **CI/CD:** GitHub Actions deploys to the `dev` stage on push to `main` (`main.yml`). Production deploys via the manually triggered `prod` workflow (`prod.yml`, workflow_dispatch) or locally with `npm run cdk:deploy:prod`.
 
@@ -196,10 +199,23 @@ src/
 │   └── util/browser.ts       # Lambda Chromium layer vs local Puppeteer
 ├── niffler-api-slim/         # POST /scrape-slim — Cheerio function
 │   └── lambda.ts             # fetch HTML, parse, scrape
-└── services/scraping/        # shared, bundled into both functions
-    ├── puppeteerScraper.ts   # scrapeItemsFromContext() — Puppeteer
-    ├── cheerioScraper.ts     # scrapeItemsFromContext() — Cheerio
-    └── convert.ts            # convertValue() (German numbers) + extractByRegex()
+├── services/scraping/        # shared, bundled into both functions
+│   ├── puppeteerScraper.ts   # scrapeItemsFromContext() — Puppeteer
+│   ├── cheerioScraper.ts     # scrapeItemsFromContext() — Cheerio
+│   └── convert.ts            # convertValue() (German numbers) + extractByRegex()
+└── local/server.ts           # dev-only http server (npm run dev), invokes the handlers
 ```
 
 See [`CLAUDE.md`](./CLAUDE.md) for architecture details aimed at code assistants.
+
+## Responsible use
+
+This is a general-purpose scraping tool. You are responsible for how you use it:
+
+- Respect each target site's Terms of Service and `robots.txt`.
+- Don't scrape personal data unlawfully, and don't hammer sites — schedule conservatively and cache.
+- The example configs target public real-estate listing pages and are provided to illustrate the config model, not as an endorsement of scraping any particular site.
+
+## License
+
+[MIT](./LICENSE).

@@ -91,9 +91,6 @@ dist
 # vuepress build output
 .vuepress/dist
 
-# Serverless directories
-.serverless/
-
 # FuseBox cache
 .fusebox/
 
@@ -105,3 +102,6 @@ dist
 
 # esbuild
 .esbuild
+
+# Local/private caller configs (e.g. n8n workflow definitions)
+config/

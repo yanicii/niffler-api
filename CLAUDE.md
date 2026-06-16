@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**niffler-api** is a config-driven web scraping API deployed as AWS Lambda functions via AWS CDK (app in `cdk/`). It exposes two POST endpoints that accept a URL and a declarative scraping config, returning structured data. An external n8n workflow calls these endpoints on a schedule (config in `config/n8n-config.json`). The Serverless Framework config (`serverless.yml`) remains only for `sls offline` local development.
+**niffler-api** is a config-driven web scraping API deployed as AWS Lambda functions via AWS CDK (app in `cdk/`). It exposes two POST endpoints that accept a URL and a declarative scraping config, returning structured data. It is typically called on a schedule by an external workflow (e.g. n8n) that holds an array of `{ url, scrapeItems, meta }` entries. Local development uses a small dependency-free http server (`src/local/server.ts`, `npm run dev`) that invokes the handlers directly.
 
 ## Commands
 
@@ -12,8 +12,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Install all dependencies (three separate package.json locations)
 npm ci && cd src/niffler-api && npm ci && cd ../niffler-api-slim && npm install && cd ../..
 
-# Run locally (starts API Gateway emulation on localhost)
-IS_OFFLINE=true npx sls offline
+# Run locally (http server on localhost:3000, IS_OFFLINE=true)
+npm run dev
+
+# Test the scraping logic (jest over src/)
+npm test
 
 # CDK (infrastructure lives in cdk/)
 npm run cdk:install      # npm ci inside cdk/
@@ -25,7 +28,7 @@ npm run cdk:deploy:dev   # cdk deploy -c stage=dev
 npm run cdk:deploy:prod  # cdk deploy -c stage=prod
 ```
 
-No build step — esbuild bundles TypeScript at deploy time (NodejsFunction bundling; function `node_modules` must be installed first). Only tests are the CDK stack assertions in `cdk/test/`; no linter configured.
+No build step — esbuild bundles TypeScript at deploy time (NodejsFunction bundling; function `node_modules` must be installed first). Two test suites: `npm test` (scraping logic in `src/`) and `npm run cdk:test` (synthesized stack in `cdk/test/`). No linter configured.
 
 ## Architecture
 
@@ -48,12 +51,13 @@ src/
 ├── niffler-api-slim/         # Cheerio function
 │   └── lambda.ts             # Handler: fetch HTML, parse with Cheerio, scrape
 └── services/scraping/        # Shared by both functions (bundled into each by esbuild)
-    ├── puppeteerScraper.ts   # scrapeItemsFromContext() — Puppeteer implementation
-    ├── cheerioScraper.ts     # scrapeItemsFromContext() — Cheerio implementation
-    └── convert.ts            # convertValue() (German number format) + extractByRegex()
+│   ├── puppeteerScraper.ts   # scrapeItemsFromContext() — Puppeteer implementation
+│   ├── cheerioScraper.ts     # scrapeItemsFromContext() — Cheerio implementation
+│   └── convert.ts            # convertValue() (German number format) + extractByRegex()
+└── local/server.ts          # dev-only http server (npm run dev), invokes the handlers
 ```
 
-Each function has its own `package.json` with runtime deps. The root `package.json` only has dev/deploy tooling (serverless, esbuild, typescript).
+Each function has its own `package.json` with runtime deps. The root `package.json` only has dev/test/deploy tooling (esbuild, typescript, tsx, jest).
 
 ### Scraping Config Model
 
@@ -66,12 +70,12 @@ Scraping is fully driven by the `scrapeItems` array in the request body. Each it
 - `regex` — extract via capture group 1 (or full match if no group)
 - `listItems` — nested scrape item defs (when scrapeType is `"list"`, recursively scrapes each matched element)
 
-See `exmaples/` for real request bodies (Kleinanzeigen, Saga, Wentzel).
+See `examples/` for real request bodies (Kleinanzeigen, Wentzel).
 
 ### Key Details
 
-- **Puppeteer in Lambda**: Uses `@sparticuz/chromium` via Lambda layer (`chrome-aws-lambda`). Both are marked external in the esbuild bundling config (CDK stack and serverless.yml) — not bundled. The browser factory in `util/browser.ts` conditionally `require()`s chromium (not import) to avoid errors when running locally.
-- **Local mode**: Set `IS_OFFLINE=true` to use standard Puppeteer instead of the Lambda Chromium layer.
+- **Puppeteer in Lambda**: Uses `@sparticuz/chromium` via Lambda layer (`chrome-aws-lambda`). Both are marked external in the esbuild bundling config (CDK stack `bundling.externalModules`) — not bundled. The browser factory in `util/browser.ts` conditionally `require()`s chromium (not import) to avoid errors when running locally.
+- **Local mode**: `npm run dev` sets `IS_OFFLINE=true`, which makes the Puppeteer function use standard Puppeteer instead of the Lambda Chromium layer. The local server does not enforce the `X-Api-Key` check.
 - **Both scrapers normalize whitespace**: Collapse `\r\n` and multi-spaces to single spaces before returning text.
 - **Error handling**: Both handlers catch all errors and return `statusCode: 200` with `status: "ERROR"` — the caller checks the `status` field, not HTTP status.
 - **CI/CD**: GitHub Actions deploys to `dev` stage on push to `main` (`main.yml`). Production deploys via the manual `prod` workflow (workflow_dispatch) or locally with `npm run cdk:deploy:prod`. Both run the CDK tests first.

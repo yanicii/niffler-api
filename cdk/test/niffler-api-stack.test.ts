@@ -64,19 +64,4 @@ describe('NifflerApiStack', () => {
     });
     expect(Object.keys(groups)).toHaveLength(2);
   });
-
-  test('Given the functions, then they may send mail via SES', () => {
-    const template = synth();
-
-    const policies = template.findResources('AWS::IAM::Policy', {
-      Properties: {
-        PolicyDocument: Match.objectLike({
-          Statement: Match.arrayWith([
-            Match.objectLike({ Action: ['ses:SendEmail', 'ses:SendRawEmail'] }),
-          ]),
-        }),
-      },
-    });
-    expect(Object.keys(policies)).toHaveLength(2);
-  });
 });

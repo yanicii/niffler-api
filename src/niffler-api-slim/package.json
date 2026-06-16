@@ -2,6 +2,7 @@
   "name": "niffler-api-slim",
   "version": "0.1.0",
   "description": "HTTP API for on-demand scraping via HTML fetch + Cheerio (no puppeteer)",
+  "license": "MIT",
   "main": "lambda.js",
   "scripts": {
     "test": "echo \"No tests\" && exit 0"

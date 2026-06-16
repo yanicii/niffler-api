@@ -1,26 +1,35 @@
 {
-  "name": "niffler-api-main",
+  "name": "niffler-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Config-driven web scraping API on AWS Lambda — send a URL and a declarative scrape config, get structured JSON back.",
+  "license": "MIT",
+  "author": "",
+  "type": "commonjs",
   "scripts": {
-    "deploy:dev": "sls deploy --stage dev",
-    "deploy:prod": "sls deploy --stage prod",
+    "dev": "IS_OFFLINE=true tsx src/local/server.ts",
+    "test": "jest",
     "cdk:install": "npm --prefix cdk ci",
     "cdk:test": "npm --prefix cdk test",
     "cdk:synth": "npm --prefix cdk run synth",
     "cdk:deploy:dev": "npm --prefix cdk run deploy:dev",
     "cdk:deploy:prod": "npm --prefix cdk run deploy:prod"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "keywords": [
+    "scraping",
+    "aws-lambda",
+    "cdk",
+    "puppeteer",
+    "cheerio"
+  ],
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.156",
+    "@types/jest": "^29.5.12",
+    "@types/node": "^24.7.2",
+    "cheerio": "^1.0.0-rc.12",
     "esbuild": "^0.25.11",
-    "serverless": "^3.38.0",
-    "serverless-esbuild": "^1.55.1",
-    "serverless-offline": "^13.3.3",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "tsx": "^4.19.2",
     "typescript": "^5.9.3"
   }
 }

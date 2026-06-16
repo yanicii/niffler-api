@@ -3,13 +3,12 @@ import { Construct } from 'constructs';
 import * as path from 'path';
 
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
-import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 
-// Public layer providing the headless Chromium binary consumed by
-// @sparticuz/chromium (same ARN the serverless stack used).
+// Public AWS-published layer providing the headless Chromium binary consumed
+// by @sparticuz/chromium. Pinned to eu-central-1; change the ARN for other regions.
 const CHROMIUM_LAYER_ARN = 'arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:50';
 
 export interface NifflerApiStackProps extends StackProps {
@@ -23,11 +22,6 @@ export class NifflerApiStack extends Stack {
     super(scope, id, props);
 
     const projectRoot = path.resolve(__dirname, '..', '..');
-
-    const sesSendPolicy = new iam.PolicyStatement({
-      actions: ['ses:SendEmail', 'ses:SendRawEmail'],
-      resources: ['*'],
-    });
 
     const chromiumLayer = lambda.LayerVersion.fromLayerVersionArn(this, 'ChromiumLayer', CHROMIUM_LAYER_ARN);
 
@@ -51,7 +45,6 @@ export class NifflerApiStack extends Stack {
         externalModules: ['chrome-aws-lambda', '@sparticuz/chromium'],
       },
     });
-    scrapeHandler.addToRolePolicy(sesSendPolicy);
 
     const slimScrapeHandler = new lambdaNodejs.NodejsFunction(this, 'SlimScrapeHandler', {
       entry: path.join(projectRoot, 'src', 'niffler-api-slim', 'lambda.ts'),
@@ -70,7 +63,6 @@ export class NifflerApiStack extends Stack {
         tsconfig: path.join(projectRoot, 'tsconfig.json'),
       },
     });
-    slimScrapeHandler.addToRolePolicy(sesSendPolicy);
 
     // REST API (v1) instead of an HTTP API: the endpoints are private via
     // API Gateway API keys, which HTTP APIs do not support.
@@ -92,8 +84,7 @@ export class NifflerApiStack extends Stack {
       .addResource('scrape-slim')
       .addMethod('POST', new apigateway.LambdaIntegration(slimScrapeHandler), { apiKeyRequired: true });
 
-    // Stage-suffixed key name so it cannot collide with the NIFFLER_API_KEY
-    // the old serverless stack owns while both stacks coexist.
+    // Stage-suffixed key name so dev and prod keys never collide.
     const apiKey = api.addApiKey('ApiKey', { apiKeyName: `niffler-api-key-${props.stage}` });
     const usagePlan = api.addUsagePlan('UsagePlan', { name: `niffler-api-${props.stage}` });
     usagePlan.addApiKey(apiKey);

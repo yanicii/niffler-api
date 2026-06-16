@@ -13,6 +13,7 @@ jobs:
       - run: npm ci
       - run: cd src/niffler-api && npm ci && cd ../..
       - run: cd src/niffler-api-slim && npm install && cd ../..
+      - run: npm test
       - run: npm run cdk:install
       - run: npm run cdk:test
       - run: npm run cdk:deploy:prod
