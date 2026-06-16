@@ -41,7 +41,7 @@ Both:
 
 ### `/scrape` (Puppeteer)
 
-Launches headless Chrome, navigates to `url`, waits for `networkidle0`, then scrapes. Uses the `@sparticuz/chromium` Lambda layer in AWS; falls back to local Puppeteer when `IS_OFFLINE=true` (set automatically by `npm run dev`).
+Launches headless Chrome, navigates to `url`, waits for `networkidle0`, then scrapes. In AWS it uses `@sparticuz/chromium` (bundled into the function, ships its own Chromium binary); falls back to local Puppeteer when `IS_OFFLINE=true` (set automatically by `npm run dev`).
 
 ### `/scrape-slim` (Cheerio)
 
@@ -201,7 +201,7 @@ You can also deploy locally with `npm run cdk:deploy:dev` / `:prod`.
 src/
 ├── niffler-api/              # POST /scrape   — Puppeteer function
 │   ├── lambda.ts             # launches browser, navigates, scrapes
-│   └── util/browser.ts       # Lambda Chromium layer vs local Puppeteer
+│   └── util/browser.ts       # bundled @sparticuz/chromium vs local Puppeteer
 ├── niffler-api-slim/         # POST /scrape-slim — Cheerio function
 │   └── lambda.ts             # fetch HTML, parse, scrape
 ├── services/scraping/        # shared, bundled into both functions

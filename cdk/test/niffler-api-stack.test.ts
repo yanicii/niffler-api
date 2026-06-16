@@ -37,15 +37,13 @@ describe('NifflerApiStack', () => {
     template.resourceCountIs('AWS::ApiGateway::UsagePlanKey', 1);
   });
 
-  test('Given the Puppeteer function, then it uses the Chromium Lambda layer', () => {
+  test('Given the functions, then none of them use a Lambda layer (Chromium is bundled)', () => {
     const template = synth();
 
     const layered = template.findResources('AWS::Lambda::Function', {
-      Properties: {
-        Layers: Match.arrayWith(['arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:50']),
-      },
+      Properties: { Layers: Match.anyValue() },
     });
-    expect(Object.keys(layered)).toHaveLength(1);
+    expect(Object.keys(layered)).toHaveLength(0);
   });
 
   test('Given a stage, then the API deployment stage is named after it', () => {

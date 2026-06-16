@@ -7,10 +7,6 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 
-// Public AWS-published layer providing the headless Chromium binary consumed
-// by @sparticuz/chromium. Pinned to eu-central-1; change the ARN for other regions.
-const CHROMIUM_LAYER_ARN = 'arn:aws:lambda:eu-central-1:764866452798:layer:chrome-aws-lambda:50';
-
 export interface NifflerApiStackProps extends StackProps {
   stage: string;
 }
@@ -23,8 +19,6 @@ export class NifflerApiStack extends Stack {
 
     const projectRoot = path.resolve(__dirname, '..', '..');
 
-    const chromiumLayer = lambda.LayerVersion.fromLayerVersionArn(this, 'ChromiumLayer', CHROMIUM_LAYER_ARN);
-
     const scrapeHandler = new lambdaNodejs.NodejsFunction(this, 'ScrapeHandler', {
       entry: path.join(projectRoot, 'src', 'niffler-api', 'lambda.ts'),
       handler: 'handler',
@@ -34,15 +28,17 @@ export class NifflerApiStack extends Stack {
       logGroup: new logs.LogGroup(this, 'ScrapeHandlerLogs', {
         retention: logs.RetentionDays.THREE_MONTHS,
       }),
-      layers: [chromiumLayer],
       depsLockFilePath: path.join(projectRoot, 'src', 'niffler-api', 'package-lock.json'),
       bundling: {
         minify: false,
         sourceMap: true,
         target: 'node22',
         tsconfig: path.join(projectRoot, 'tsconfig.json'),
-        // Provided by the Chromium layer at runtime — must not be bundled.
-        externalModules: ['chrome-aws-lambda', '@sparticuz/chromium'],
+        // @sparticuz/chromium ships a ~50MB Chromium binary and resolves it by
+        // relative path, so it must NOT be bundled by esbuild. `nodeModules`
+        // installs it into the function package so the binary is present at
+        // runtime (replaces the old pinned Chromium Lambda layer).
+        nodeModules: ['@sparticuz/chromium'],
       },
     });
 
