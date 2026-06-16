@@ -1,16 +1,20 @@
 name: main
 
+# Manual-only. Start from Actions -> "main" -> "Run workflow", then tick which
+# environments to deploy. `check` always runs; each deploy runs only if its box
+# is ticked AND check passed. (Required-reviewer environment gates need a public
+# repo or a paid plan, so the deploy choice is made here, up front, instead.)
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
-
-# A push to main can produce only one in-flight pipeline; a newer push
-# supersedes an older one that is still waiting for a deploy approval.
-concurrency:
-  group: main-${{ github.ref }}
-  cancel-in-progress: false
+    inputs:
+      deploy_dev:
+        description: Deploy to dev after checks pass
+        type: boolean
+        default: false
+      deploy_prod:
+        description: Deploy to prod after checks pass
+        type: boolean
+        default: false
 
 jobs:
   check:
@@ -35,9 +39,8 @@ jobs:
   deploy-dev:
     name: deploy dev
     needs: check
+    if: ${{ inputs.deploy_dev }}
     runs-on: ubuntu-latest
-    # The `dev` environment carries the approval gate (Settings -> Environments).
-    # The job pauses here until a reviewer approves it in the Actions UI.
     environment: dev
     steps:
       - uses: actions/checkout@v6
@@ -57,9 +60,8 @@ jobs:
   deploy-prod:
     name: deploy prod
     needs: check
+    if: ${{ inputs.deploy_prod }}
     runs-on: ubuntu-latest
-    # The `prod` environment carries the approval gate (Settings -> Environments).
-    # The job pauses here until a reviewer approves it in the Actions UI.
     environment: prod
     steps:
       - uses: actions/checkout@v6
