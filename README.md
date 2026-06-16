@@ -37,7 +37,7 @@ Both:
 - accept the same request body and return the same response shape,
 - are **private** (API Gateway `X-Api-Key`),
 - support CORS preflight (`OPTIONS` returns `200`),
-- run in `eu-central-1`, `nodejs20.x`, 2048 MB, 20 s timeout.
+- run in `eu-central-1`, `nodejs22.x`, 2048 MB, 20 s timeout.
 
 ### `/scrape` (Puppeteer)
 

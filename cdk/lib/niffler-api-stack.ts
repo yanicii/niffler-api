@@ -28,7 +28,7 @@ export class NifflerApiStack extends Stack {
     const scrapeHandler = new lambdaNodejs.NodejsFunction(this, 'ScrapeHandler', {
       entry: path.join(projectRoot, 'src', 'niffler-api', 'lambda.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 2048,
       timeout: Duration.seconds(20),
       logGroup: new logs.LogGroup(this, 'ScrapeHandlerLogs', {
@@ -39,7 +39,7 @@ export class NifflerApiStack extends Stack {
       bundling: {
         minify: false,
         sourceMap: true,
-        target: 'node20',
+        target: 'node22',
         tsconfig: path.join(projectRoot, 'tsconfig.json'),
         // Provided by the Chromium layer at runtime — must not be bundled.
         externalModules: ['chrome-aws-lambda', '@sparticuz/chromium'],
@@ -49,7 +49,7 @@ export class NifflerApiStack extends Stack {
     const slimScrapeHandler = new lambdaNodejs.NodejsFunction(this, 'SlimScrapeHandler', {
       entry: path.join(projectRoot, 'src', 'niffler-api-slim', 'lambda.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 2048,
       timeout: Duration.seconds(20),
       logGroup: new logs.LogGroup(this, 'SlimScrapeHandlerLogs', {
@@ -59,7 +59,7 @@ export class NifflerApiStack extends Stack {
       bundling: {
         minify: false,
         sourceMap: true,
-        target: 'node20',
+        target: 'node22',
         tsconfig: path.join(projectRoot, 'tsconfig.json'),
       },
     });

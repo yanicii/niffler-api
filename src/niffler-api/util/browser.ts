@@ -15,5 +15,7 @@ export async function createLambdaPuppeteer() {
 }
 
 export async function createLocalPuppeteer() {
-  return puppeteer.launch({ ignoreHTTPSErrors: true, headless: 'new' as any });
+  // puppeteer >= 22: `ignoreHTTPSErrors` is now `acceptInsecureCerts`,
+  // and `headless: true` is the (formerly "new") headless mode.
+  return puppeteer.launch({ acceptInsecureCerts: true, headless: true });
 }

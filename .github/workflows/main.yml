@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
       - run: npm ci
       - run: cd src/niffler-api && npm ci && cd ../..
       - run: cd src/niffler-api-slim && npm install && cd ../..
