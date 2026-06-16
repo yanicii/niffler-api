@@ -1,0 +1,332 @@
+openapi: 3.0.3
+info:
+  title: niffler-api
+  version: 1.0.0
+  description: |
+    Config-driven web scraping API. Send a URL and a declarative `scrapeItems`
+    config; get structured JSON back — no per-site scraper code required.
+
+    Two endpoints with an identical request/response contract:
+      - `POST /scrape`      — Puppeteer (headless Chrome), for JS-rendered pages
+      - `POST /scrape-slim` — fetch + Cheerio, for static / server-rendered HTML
+
+    **Status semantics:** the HTTP status is `200` even when a scrape fails —
+    check the `status` field in the body, not the HTTP code. A `400` is returned
+    only for a malformed JSON body or a missing `url`.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://1m8fhos9ul.execute-api.eu-central-1.amazonaws.com/prod
+    description: Production
+  - url: https://s3znippbj2.execute-api.eu-central-1.amazonaws.com/dev
+    description: Development
+  - url: http://localhost:3000
+    description: Local (npm run dev — no API key enforced)
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: scraping
+
+paths:
+  /scrape:
+    post:
+      tags: [scraping]
+      operationId: scrape
+      summary: Scrape a JS-rendered page with Puppeteer
+      description: >
+        Launches headless Chrome, navigates to `url`, waits for `networkidle0`,
+        then extracts data per `scrapeItems`. Use for SPAs / content that appears
+        only after client-side scripts run. Slower and more memory-intensive than
+        `/scrape-slim`.
+      requestBody:
+        $ref: '#/components/requestBodies/ScrapeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ScrapeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    options:
+      tags: [scraping]
+      operationId: scrapePreflight
+      summary: CORS preflight
+      security: []
+      responses:
+        '200':
+          description: CORS preflight response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+  /scrape-slim:
+    post:
+      tags: [scraping]
+      operationId: scrapeSlim
+      summary: Scrape static HTML with Cheerio
+      description: >
+        Fetches the URL with a desktop-Chrome `User-Agent`, parses the returned
+        HTML with Cheerio, then extracts data per `scrapeItems`. Does NOT execute
+        JavaScript. Fast and lightweight. If the upstream responds non-2xx, returns
+        `status: "ERROR"` with `HTTP <code> when fetching URL`.
+      requestBody:
+        $ref: '#/components/requestBodies/ScrapeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ScrapeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    options:
+      tags: [scraping]
+      operationId: scrapeSlimPreflight
+      summary: CORS preflight
+      security: []
+      responses:
+        '200':
+          description: CORS preflight response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: API Gateway key. The key is named `niffler-api-key-<stage>`.
+
+  requestBodies:
+    ScrapeRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ScrapeRequest'
+          examples:
+            singleValue:
+              summary: Single text value
+              value:
+                url: https://example.com
+                scrapeItems:
+                  - name: title
+                    selector: h1
+                    scrapeType: text
+                meta:
+                  id: example
+            listOfApartments:
+              summary: List with nested items, regex + number conversion
+              value:
+                url: https://www.example.de/s-wohnung-mieten
+                scrapeItems:
+                  - name: apartments
+                    selector: .ad-listitem
+                    scrapeType: list
+                    listItems:
+                      - name: link
+                        selector: .aditem
+                        scrapeType: attribute
+                        attribute: data-href
+                      - name: title
+                        selector: .text-module-begin
+                        scrapeType: text
+                      - name: rooms
+                        selector: .tags
+                        scrapeType: text
+                        regex: '(\d+)\s*Zi\.'
+                        dataType: number
+                meta:
+                  id: example
+                  title: Example
+                  linkPrefix: https://www.example.de
+
+  responses:
+    ScrapeResult:
+      description: >
+        Scrape completed. HTTP 200 is returned even on scrape errors —
+        inspect `status`. On `SUCCESS`, `results` is keyed by each
+        `scrapeItems[].name`; on `ERROR`, `error` is populated.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ScrapeResponse'
+          examples:
+            success:
+              summary: SUCCESS
+              value:
+                status: SUCCESS
+                results:
+                  apartments:
+                    - link: /anzeige/1
+                      title: 2-Zimmer Altbau
+                      rooms: 2
+                    - link: /anzeige/2
+                      title: Helle 3-Zimmer
+                      rooms: 3
+                error: ''
+                meta:
+                  id: example
+            error:
+              summary: ERROR (navigation/fetch failed)
+              value:
+                status: ERROR
+                results: []
+                error: net::ERR_NAME_NOT_RESOLVED
+                meta:
+                  id: example
+            upstreamNon2xx:
+              summary: ERROR (slim, upstream non-2xx)
+              value:
+                status: ERROR
+                results: []
+                error: HTTP 503 when fetching URL
+                meta: {}
+
+    BadRequest:
+      description: Malformed JSON body, or missing `url`. (HTTP 400.)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ScrapeResponse'
+          examples:
+            missingUrl:
+              value:
+                status: ERROR
+                results: []
+                error: Missing "url"
+                meta: {}
+            invalidJson:
+              value:
+                status: ERROR
+                results: []
+                error: 'Invalid JSON body: Unexpected token'
+                meta: {}
+
+    Forbidden:
+      description: Missing or invalid `X-Api-Key` (enforced by API Gateway).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Forbidden
+
+  schemas:
+    ScrapeRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: The page to scrape.
+          example: https://example.com/listings
+        scrapeItems:
+          type: array
+          description: What to extract. Processed in order; result is keyed by each item's `name`.
+          items:
+            $ref: '#/components/schemas/ScrapeItem'
+          default: []
+        meta:
+          type: object
+          additionalProperties: true
+          description: >
+            Opaque to the API — returned unchanged in the response. By convention
+            callers put a stable `id`, a display `title`, and a `linkPrefix` to
+            resolve relative hrefs downstream.
+          example:
+            id: example
+            title: Example
+            linkPrefix: https://www.example.de
+
+    ScrapeItem:
+      type: object
+      required: [name, selector, scrapeType]
+      properties:
+        name:
+          type: string
+          description: Key in the output object.
+          example: title
+        selector:
+          type: string
+          description: CSS selector (evaluated within the current context — see `list`).
+          example: h1.title
+        scrapeType:
+          type: string
+          enum: [text, attribute, list]
+          description: |
+            - `text` — element text (whitespace-normalized).
+            - `attribute` — read the HTML attribute named by `attribute`.
+            - `list` — match many elements; scrape each with `listItems`.
+        attribute:
+          type: string
+          description: HTML attribute to read. Required when `scrapeType` is `attribute`.
+          example: href
+        regex:
+          type: string
+          description: >
+            Extract from the value: returns capture group 1 if present, else the
+            full match. Falls back to the raw value if the pattern doesn't match
+            or is invalid.
+          example: '(\d+)\s*Zi\.'
+        dataType:
+          type: string
+          enum: [number, boolean]
+          description: >
+            Post-processes the (regex-extracted) value. `number` handles German
+            format (`1.234,56 €` → `1234.56`; non-numeric → null). `boolean`:
+            true/1/yes → true, false/0/no → false, else string truthiness.
+        listItems:
+          type: array
+          description: >
+            Nested item defs applied to each element matched by a `list` selector
+            (selectors run relative to that element). Required when `scrapeType`
+            is `list`; lists may nest arbitrarily.
+          items:
+            $ref: '#/components/schemas/ScrapeItem'
+
+    ScrapeResponse:
+      type: object
+      required: [status, results, error, meta]
+      properties:
+        status:
+          type: string
+          enum: [SUCCESS, ERROR]
+          description: Check this, not the HTTP status.
+        results:
+          description: >
+            On SUCCESS, an object keyed by each `scrapeItems[].name` (list items
+            are arrays of objects). On ERROR, an empty array.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: array
+              items: {}
+          example:
+            title: Example Domain
+        error:
+          type: string
+          description: Empty on success; the failure message on error.
+          example: ''
+        meta:
+          type: object
+          additionalProperties: true
+          description: Echoed verbatim from the request.

@@ -26,6 +26,8 @@ The base URL is printed as the `ApiUrl` output of `cdk deploy` (locally, `npm ru
 
 ## Endpoints
 
+The full contract is also described as an OpenAPI 3.0 spec in [`openapi.yaml`](./openapi.yaml) — paste it into [editor.swagger.io](https://editor.swagger.io) or feed it to a client generator.
+
 | Endpoint | Engine | Use it for | Cost / latency |
 |---|---|---|---|
 | `POST /scrape` | Puppeteer (headless Chrome) | JS-rendered pages, SPAs, content that appears only after scripts run | Slower, more memory (full Chromium) |
