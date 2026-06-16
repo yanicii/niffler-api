@@ -1,12 +1,20 @@
 name: main
+
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+# A push to main can produce only one in-flight pipeline; a newer push
+# supersedes an older one that is still waiting for a deploy approval.
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  deploy-dev:
-    name: deploy dev
+  check:
+    name: lint & test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -16,10 +24,53 @@ jobs:
       - run: npm ci
       - run: cd src/niffler-api && npm ci && cd ../..
       - run: cd src/niffler-api-slim && npm install && cd ../..
-      - run: npm test
       - run: npm run cdk:install
+      # Lint = typecheck (no ESLint configured). Covers src/ and cdk/.
+      - run: npm run typecheck
+      - run: npm run cdk:typecheck
+      # Tests: scraping logic + synthesized CDK stack.
+      - run: npm test
       - run: npm run cdk:test
+
+  deploy-dev:
+    name: deploy dev
+    needs: check
+    runs-on: ubuntu-latest
+    # The `dev` environment carries the approval gate (Settings -> Environments).
+    # The job pauses here until a reviewer approves it in the Actions UI.
+    environment: dev
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: cd src/niffler-api && npm ci && cd ../..
+      - run: cd src/niffler-api-slim && npm install && cd ../..
+      - run: npm run cdk:install
       - run: npm run cdk:deploy:dev
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: eu-central-1
+
+  deploy-prod:
+    name: deploy prod
+    needs: check
+    runs-on: ubuntu-latest
+    # The `prod` environment carries the approval gate (Settings -> Environments).
+    # The job pauses here until a reviewer approves it in the Actions UI.
+    environment: prod
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: cd src/niffler-api && npm ci && cd ../..
+      - run: cd src/niffler-api-slim && npm install && cd ../..
+      - run: npm run cdk:install
+      - run: npm run cdk:deploy:prod
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

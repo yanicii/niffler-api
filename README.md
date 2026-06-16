@@ -188,7 +188,7 @@ npm run cdk:deploy:prod  # cdk deploy -c stage=prod
 
 No build step (esbuild bundles TypeScript at deploy time). Two test suites: `npm test` covers the scraping logic in `src/`; `npm run cdk:test` covers the synthesized infrastructure. The local server (`src/local/server.ts`) does **not** enforce the `X-Api-Key` check that API Gateway applies in AWS — it is for logic development only. No linter is configured.
 
-**CI/CD:** GitHub Actions deploys to the `dev` stage on push to `main` (`main.yml`). Production deploys via the manually triggered `prod` workflow (`prod.yml`, workflow_dispatch) or locally with `npm run cdk:deploy:prod`.
+**CI/CD:** A single GitHub Actions workflow (`main.yml`) runs on push to `main` (or manual `workflow_dispatch`). It has one `check` job (typecheck + tests for both `src/` and `cdk/`), then two deploy jobs — `deploy-dev` and `deploy-prod` — each gated behind a GitHub **Environment** (`dev` / `prod`) with a required reviewer. After `check` passes, the deploys wait in the Actions UI until someone clicks **Review deployments → Approve**; unapproved ones simply don't run. (Set up the environments and reviewers once under repo Settings → Environments.) You can also deploy locally with `npm run cdk:deploy:dev` / `:prod`.
 
 ## Project layout
 

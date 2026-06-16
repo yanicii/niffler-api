@@ -7,7 +7,9 @@
   "type": "commonjs",
   "scripts": {
     "dev": "IS_OFFLINE=true tsx src/local/server.ts",
+    "typecheck": "tsc --noEmit",
     "test": "jest",
+    "cdk:typecheck": "npm --prefix cdk run typecheck",
     "cdk:install": "npm --prefix cdk ci",
     "cdk:test": "npm --prefix cdk test",
     "cdk:synth": "npm --prefix cdk run synth",
