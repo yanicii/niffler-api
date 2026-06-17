@@ -1,5 +1,5 @@
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
-import { createLambdaPuppeteer, createLocalPuppeteer } from './util/browser';
+import { createLambdaPuppeteer, createLocalPuppeteer, hardenPage } from './util/browser';
 import { scrapeItemsFromContext } from '../services/scraping/puppeteerScraper';
 
 const OFFLINE = process.env.IS_OFFLINE === 'true';
@@ -11,6 +11,29 @@ function parseBody(event: Partial<APIGatewayProxyEventV2>): [any, string | null]
   } catch (e: any) {
     return [null, `Invalid JSON body: ${e.message}`];
   }
+}
+
+/**
+ * Detect a known anti-bot interstitial so we fail loudly instead of returning an
+ * empty-but-SUCCESS result (which reads as "no listings" downstream). Returns a
+ * human-readable reason string when the page is a challenge wall, else null.
+ *
+ * DataDome serves a CAPTCHA page whose body defines `var dd = {...}` referencing
+ * `geo.captcha-delivery.com`; the document title collapses to the bare host
+ * (e.g. "immowelt.de"). Stealth raises the odds of getting the real page, but the
+ * AWS source IP can still trip DataDome's reputation scoring — when it does, this
+ * surfaces it clearly.
+ */
+async function detectAntiBot(page: any): Promise<string | null> {
+  try {
+    const html: string = await page.content();
+    if (html.includes('geo.captcha-delivery.com') || /\bvar\s+dd\s*=\s*\{/.test(html)) {
+      return 'blocked by anti-bot (DataDome CAPTCHA) — needs a residential proxy or managed scraping provider';
+    }
+  } catch (_) {
+    // content() can throw on a navigation race; treat as "not detected".
+  }
+  return null;
 }
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
@@ -40,7 +63,14 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   try {
     browser = await (OFFLINE ? createLocalPuppeteer() : createLambdaPuppeteer());
     const page = await browser.newPage();
+    await hardenPage(page);
     await page.goto(url, { waitUntil: 'networkidle0' });
+
+    const block = await detectAntiBot(page);
+    if (block) {
+      const response = { status: 'ERROR', results: [], error: block, meta };
+      return { statusCode: 200, headers, body: JSON.stringify(response) };
+    }
 
     const results = await scrapeItemsFromContext(page, scrapeItemsDef);
 

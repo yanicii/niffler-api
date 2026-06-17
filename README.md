@@ -45,6 +45,22 @@ Both:
 
 Launches headless Chrome, navigates to `url`, waits for `networkidle0`, then scrapes. In AWS it uses `@sparticuz/chromium` (bundled into the function, ships its own Chromium binary); falls back to local Puppeteer when `IS_OFFLINE=true` (set automatically by `npm run dev`).
 
+**Anti-bot stealth.** Chrome is driven through `puppeteer-extra` with the
+`puppeteer-extra-plugin-stealth` evasions, plus a realistic desktop User-Agent,
+`Accept-Language: de-DE`, and a non-default viewport (`util/browser.ts` →
+`hardenPage`). This defeats fingerprint-based detection (e.g. DataDome) well enough
+that protected `.de` sites scrape cleanly **from a residential IP**. If a known
+anti-bot wall is still served, the handler returns `status: "ERROR"` with a
+`blocked by anti-bot (DataDome CAPTCHA) …` message instead of an empty success.
+
+> **Caveat — datacenter IP.** Stealth fixes the browser fingerprint but not the
+> source IP. DataDome scores AWS/datacenter IP ranges as high-risk on their own, so
+> a Lambda request may still be challenged even with stealth (it works locally
+> because your machine has a residential IP). Getting consistently past such sites
+> from Lambda needs a **residential proxy** or a **managed scraping provider**
+> (ScrapingBee / ZenRows / Scrapfly). The intended extension is a pluggable
+> "render-via-provider" path selected by env var — not yet implemented.
+
 ### `/scrape-slim` (Cheerio)
 
 Fetches the URL with a desktop-Chrome `User-Agent`, parses the returned HTML with Cheerio, then scrapes. Does **not** execute JavaScript. If the upstream responds non-2xx, returns `status: "ERROR"` with `HTTP <code> when fetching URL`.
@@ -203,7 +219,7 @@ You can also deploy locally with `npm run cdk:deploy:dev` / `:prod`.
 src/
 ├── niffler-api/              # POST /scrape   — Puppeteer function
 │   ├── lambda.ts             # launches browser, navigates, scrapes
-│   └── util/browser.ts       # bundled @sparticuz/chromium vs local Puppeteer
+│   └── util/browser.ts       # puppeteer-extra + stealth; @sparticuz/chromium vs local; hardenPage()
 ├── niffler-api-slim/         # POST /scrape-slim — Cheerio function
 │   └── lambda.ts             # fetch HTML, parse, scrape
 ├── services/scraping/        # shared, bundled into both functions

@@ -38,7 +38,14 @@ export class NifflerApiStack extends Stack {
         // relative path, so it must NOT be bundled by esbuild. `nodeModules`
         // installs it into the function package so the binary is present at
         // runtime (replaces the old pinned Chromium Lambda layer).
-        nodeModules: ['@sparticuz/chromium'],
+        // puppeteer-extra-plugin-stealth lazy-loads its evasion modules via
+        // dynamic require(), which esbuild cannot statically resolve — keep it
+        // (and puppeteer-extra) external so the real package tree is installed.
+        nodeModules: [
+          '@sparticuz/chromium',
+          'puppeteer-extra',
+          'puppeteer-extra-plugin-stealth',
+        ],
       },
     });
 
